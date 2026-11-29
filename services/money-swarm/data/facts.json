@@ -1,0 +1,29 @@
+{
+ "reviewedBy": null,
+ "reviewedAt": null,
+ "contact": {
+  "name": "Josh",
+  "email": "Josh@x3star.net",
+  "website": "https://x3star.net",
+  "title": "Founder and sole engineer, X3 Chain"
+ },
+ "project": {
+  "name": "X3 Chain",
+  "oneLiner": "a multi-VM layer 1 (X3VM, EVM and SVM) with x3-lang, a language for atomic cross-VM routes with settlement, rollback, replay protection and expiry built in"
+ },
+ "facts": [
+  { "id": "solo", "text": "X3 Chain is built by one engineer, Josh, with no other engineers on the project.", "source": "founder" },
+  { "id": "multivm", "text": "X3 Chain is a multi-VM layer 1 that runs X3VM, EVM and SVM side by side.", "source": "x3-atomic-star repository" },
+  { "id": "x3lang", "text": "x3-lang is the project's language for cross-VM intents: it parses, type-checks and lowers each route to a typed IR, preflights every leg, executes atomically and rolls back every leg if any leg fails.", "source": "x3-atomic-star repository" },
+  { "id": "rust", "text": "The chain and gateway are written in Rust, with the funding tracker and bots in TypeScript.", "source": "x3-atomic-star repository" },
+  { "id": "local-ai", "text": "Development uses local AI inference (Ollama running Qwen models) on the project's own GPU server for coding agents and route simulation.", "source": "founder" },
+  { "id": "fleet", "text": "The project runs on a small self-managed fleet of Linux servers, including one GPU server.", "source": "founder" },
+  { "id": "nodeforge", "text": "Josh also runs NodeForge ITAD, a Denver-based server IT asset disposition business.", "source": "founder" }
+ ],
+ "links": [
+  { "label": "Website", "url": "https://x3star.net" },
+  { "label": "GitHub", "url": "https://github.com/Cyptopimpinainteazy" },
+  { "label": "X", "url": "https://x.com/x3starchain" }
+ ],
+ "computeNeeds": "GPU time for model inference used by the development agents and for deterministic simulation of cross-VM routes, plus CPU and storage for validator and RPC nodes on a test network."
+}
