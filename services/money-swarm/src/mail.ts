@@ -47,7 +47,8 @@ export class OutboxMailer implements Mailer {
   }
 }
 
-export type SmtpConfig = { host: string; port: number; secure: boolean; user: string; passFile: string };
+/** caFile: PEM bundle to trust, for a mail server on a private certificate authority. */
+export type SmtpConfig = { host: string; port: number; secure: boolean; user: string; passFile: string; caFile?: string };
 
 /** Real sending through your mail provider's SMTP, from your own address. */
 export class SmtpMailer implements Mailer {
@@ -65,6 +66,7 @@ export class SmtpMailer implements Mailer {
       secure: this.config.secure,
       auth: { user: this.config.user, pass },
       requireTLS: !this.config.secure,
+      ...(this.config.caFile ? { tls: { ca: readFileSync(this.config.caFile, "utf8") } } : {}),
     });
     const messageId = messageIdFor(m.from);
     try {

@@ -63,7 +63,7 @@ export function configFrom(env: NodeJS.ProcessEnv, paths: Paths): RunConfig {
   if (live) {
     if (!env.SMTP_HOST || !env.SMTP_PASS_FILE) throw new Error("MONEY_SWARM_LIVE=1 needs SMTP_HOST and SMTP_PASS_FILE");
     const port = int(env, "SMTP_PORT", 465, 1, 65535);
-    mailer = new SmtpMailer({ host: env.SMTP_HOST, port, secure: port === 465, user: env.SMTP_USER ?? fromAddress, passFile: env.SMTP_PASS_FILE });
+    mailer = new SmtpMailer({ host: env.SMTP_HOST, port, secure: port === 465, user: env.SMTP_USER ?? fromAddress, passFile: env.SMTP_PASS_FILE, caFile: env.SMTP_CA_FILE });
   }
   const imapPass = env.IMAP_PASS_FILE ?? env.SMTP_PASS_FILE;
   const replies = env.IMAP_HOST && imapPass

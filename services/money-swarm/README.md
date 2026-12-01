@@ -87,7 +87,7 @@ Known forms: Nosana's application is a Google Form (`forms.gle/1CzV4UdkiFov1Bhp8
 | `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY_FILE` | none | OpenAI-compatible model. Without one, nothing is drafted |
 | `MONEY_SWARM_LIVE` | off | `1` sends real email |
 | `MAIL_FROM` | contact in facts | Must be the applicant's address in live mode |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS_FILE` | 465 | Outgoing mail |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS_FILE`, `SMTP_CA_FILE` | 465 | Outgoing mail; the CA file only for a server on a private certificate |
 | `IMAP_HOST`, `IMAP_PORT`, `IMAP_USER`, `IMAP_PASS_FILE` | 993 | Reply detection |
 | `MIN_FIT` | 3 | Lowest fit (1-5) to draft for |
 | `MAX_SENDS_PER_DAY` | 5 | Emails in any 24 hours, follow-ups included |
