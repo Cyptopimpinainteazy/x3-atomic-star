@@ -1,0 +1,28 @@
+{
+  "name": "money-swarm",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Finds compute grants for X3 Chain, writes proposals from a reviewed fact sheet, submits them through each program's channel and follows up.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.6"
+  },
+  "bin": {
+    "money-swarm": "src/cli.ts"
+  },
+  "scripts": {
+    "run": "node --experimental-strip-types --no-warnings src/cli.ts run",
+    "status": "node --experimental-strip-types --no-warnings src/cli.ts status",
+    "test": "node --experimental-strip-types --no-warnings --test test/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "imapflow": "^1.0.200",
+    "nodemailer": "^10.6.2",
+    "playwright-core": "^1.65.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}

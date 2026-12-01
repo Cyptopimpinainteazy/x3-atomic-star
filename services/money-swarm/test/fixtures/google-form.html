@@ -1,0 +1,31 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>X3 test form</title>
+<style>.page{display:none}.page.on{display:block}[role=listitem]{margin:16px 0}</style></head>
+<body>
+<h1>Nosana Grants Application</h1>
+<form onsubmit="return false">
+<div class="page on" id="p1">
+  <div role="listitem"><div role="heading" id="q1">Email <span>*</span></div><input type="email" aria-labelledby="q1" aria-required="true"></div>
+  <div role="listitem"><div role="heading" id="q2">Project name <span>*</span></div><input type="text" aria-labelledby="q2" aria-required="true"></div>
+  <div role="listitem"><div role="heading" id="q3">Give us a project overview: what are you building? <span>*</span></div><textarea aria-labelledby="q3" aria-required="true"></textarea></div>
+  <div role="listitem"><div role="heading" id="q4">Which category fits best? <span>*</span></div>
+    <div role="radiogroup" aria-labelledby="q4" aria-required="true"><label><input type="radio" name="cat" value="ai"> AI</label><label><input type="radio" name="cat" value="infra"> Infra</label></div></div>
+  <button type="button" id="next" onclick="document.getElementById('p1').classList.remove('on');document.getElementById('p2').classList.add('on')">Next</button>
+</div>
+<div class="page" id="p2">
+  <div role="listitem"><div role="heading" id="q5">What is your roadmap?</div><textarea aria-labelledby="q5"></textarea></div>
+  <div role="listitem"><div role="heading" id="q6">How do you plan to use Nosana compute? <span>*</span></div><textarea aria-labelledby="q6" aria-required="true"></textarea></div>
+  <div role="listitem"><div role="heading" id="q7">Upload your pitch deck</div><input type="file" aria-labelledby="q7"></div>
+  <div role="listitem"><div role="heading" id="q8">Anything else we should know?</div><textarea aria-labelledby="q8"></textarea></div>
+  <button type="button" id="submit" onclick="document.body.innerHTML='<p>Your response has been recorded.</p>'">Submit</button>
+</div>
+</form>
+<script>
+window.__clicks = 0;
+document.addEventListener("click", (e) => { if (e.target.closest("button")) window.__clicks++; }, true);
+if (location.search.includes("auto")) {
+  // Stands in for the person: once the email is typed, the page "submits" by itself.
+  const t = setInterval(() => { const e = document.querySelector("input[type=email]"); if (e && e.value) { clearInterval(t); setTimeout(() => { document.body.innerHTML = "<p>Your response has been recorded.</p>"; }, 300); } }, 100);
+}
+</script>
+</body></html>
