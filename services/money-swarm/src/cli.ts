@@ -9,7 +9,8 @@ import { application, loadLedger, record, saveLedger } from "./ledger.ts";
 import { ImapReplyChecker, NoReplyChecker, OutboxMailer, SmtpMailer } from "./mail.ts";
 import { notifierFrom } from "./notify.ts";
 import { eligible, loadFacts, loadPrograms } from "./registry.ts";
-import { fillForm } from "./pilot.ts";
+import { applyLearned, loadObserved, questionsFrom, saveObserved } from "./learn.ts";
+import { fillForm, readForm } from "./pilot.ts";
 import { assertLiveReady, runCycle, type RunConfig } from "./run.ts";
 import type { Stage } from "./types.ts";
 
@@ -187,6 +188,13 @@ async function fill(args: string[], env: NodeJS.ProcessEnv, paths: Paths): Promi
     timeoutMinutes: int(env, "FILL_TIMEOUT_MINUTES", 60, 1, 600),
     log: (l) => console.log(l),
   });
+  if (result.observed.length) {
+    const saved = saveObserved(paths.home, { programId: data.programId, at: new Date().toISOString(), source: "fill", url: url ?? data.applyUrl, fields: result.observed });
+    const asked = questionsFrom(result.observed);
+    const drafted = data.answers.map((a) => a.question);
+    if (asked.length && JSON.stringify(asked) !== JSON.stringify(drafted))
+      console.log(`The form asks ${asked.length} paragraph questions that differ from the draft's. Fields saved to ${saved}.\nRun "money-swarm learn ${data.programId}" so the next draft answers them exactly.`);
+  }
   if (!result.confirmed) {
     console.log(`Stopped (${result.reason}) after typing ${result.filled} fields. Nothing was recorded.`);
     return result.reason === "timeout" ? 1 : 0;
@@ -197,12 +205,50 @@ async function fill(args: string[], env: NodeJS.ProcessEnv, paths: Paths): Promi
     console.log(`Record it where Money Swarm runs:\n  ${command}`);
     return 0;
   }
-  const rl = createInterface({ input: process.stdin, output: process.stdout });
-  const answer = (await rl.question(`Record ${data.programId} as submitted, so follow-ups start? [Y/n] `)).trim().toLowerCase();
-  rl.close();
-  if (answer === "" || answer === "y" || answer === "yes") {
+  if (await ask(`Record ${data.programId} as submitted, so follow-ups start? [Y/n] `)) {
     console.log(mark(paths, data.programId, "submitted", `submitted with the form-filler; screenshot ${result.screenshot}`, loadPrograms(paths.programs).map((p) => p.id)));
   } else console.log(`Not recorded. Later: ${command}`);
+  return 0;
+}
+
+async function ask(question: string): Promise<boolean> {
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  const answer = (await rl.question(question)).trim().toLowerCase();
+  rl.close();
+  return answer === "" || answer === "y" || answer === "yes";
+}
+
+async function learn(args: string[], env: NodeJS.ProcessEnv, paths: Paths): Promise<number> {
+  const scan = args.includes("--scan");
+  const yes = args.includes("--yes");
+  const id = args.find((a) => !a.startsWith("--"));
+  if (!id) throw new Error("usage: learn <id> [--scan] [--yes]");
+  const program = loadPrograms(paths.programs).find((p) => p.id === id);
+  if (!program) throw new Error(`no program ${id} in ${paths.programs}`);
+  if (scan) {
+    const fields = await readForm(program.applyUrl, env.BROWSER_PATH);
+    if (!fields.length) throw new Error(`no form fields appeared at ${program.applyUrl}; it may need a sign-in. Use fill instead`);
+    saveObserved(paths.home, { programId: id, at: new Date().toISOString(), source: "scan", url: program.applyUrl, fields });
+  }
+  const form = loadObserved(paths.home, id);
+  if (!form) throw new Error(`nothing recorded for ${id} yet: run "money-swarm fill ${id}" or "money-swarm learn ${id} --scan"`);
+  const after = questionsFrom(form.fields);
+  console.log(`Form fields seen (${form.source}, ${form.at.slice(0, 10)}):`);
+  for (const f of form.fields) console.log(`  ${f.required ? "*" : " "} ${f.kind.padEnd(6)} ${f.label.slice(0, 100)}`);
+  if (form.source === "scan") console.log("  (first page only: later pages are recorded during a fill)");
+  console.log(`\nQuestions now:\n${program.questions.map((q) => `  - ${q}`).join("\n")}\nFrom the form:\n${after.map((q) => `  - ${q}`).join("\n") || "  (none)"}`);
+  if (!after.length) {
+    console.log("Nothing to learn: the form has no paragraph questions on the pages seen.");
+    return 1;
+  }
+  if (JSON.stringify(after) === JSON.stringify(program.questions)) {
+    console.log("Already matching.");
+    return 0;
+  }
+  if (!yes && !(await ask(`Use the form's questions for ${id}? [Y/n] `))) return 0;
+  const r = applyLearned(paths.programs, paths.ledger, id, after);
+  console.log(`Updated ${paths.programs}.${r.redraft ? " The old draft is dropped; the next run writes one for these questions." : " The application is already out, so its draft is kept."}`);
+  console.log("Commit data/programs.json so the server and your desktop agree.");
   return 0;
 }
 
@@ -213,6 +259,9 @@ const HELP = `money-swarm: compute grant applications for X3 Chain
   show <id>                print the current draft for a program
   fill <id> | --pack <file> [--cdp <url>] [--url <form>]
                            open the form in Chrome and type the application in; you click Next and Submit
+  learn <id> [--scan] [--yes]
+                           make the program's questions the ones its real form asks, then redraft
+                           (--scan reads the form's first page headless, no screen needed)
   mark <id> <stage> [note] record what happened outside: submitted, replied, closed, skipped, found
   candidates               new programs found by search, for adding to programs.json
   check                    validate the registry, fact sheet and settings, and say what live mode still needs
@@ -253,6 +302,8 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv): Promise<numb
     }
     case "fill":
       return fill(rest, env, paths);
+    case "learn":
+      return learn(rest, env, paths);
     case "candidates": {
       const c = loadLedger(paths.ledger).candidates;
       console.log(c.length ? c.map((x) => `${x.foundAt.slice(0, 10)}  ${x.title}\n            ${x.url}\n            ${x.snippet}`).join("\n") : "no candidates yet (set BRAVE_API_KEY_FILE to search)");

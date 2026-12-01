@@ -264,6 +264,8 @@ export interface PageLike {
   frames(): FrameLike[];
 }
 
+export type SeenField = Pick<FieldInfo, "label" | "kind" | "required">;
+
 export type ScanReport = { filled: { key: string; label: string }[]; needsYou: { label: string; kind: string; required: boolean }[]; edited: string[]; confirmed: boolean };
 
 export class FormPilot {
@@ -274,9 +276,15 @@ export class FormPilot {
   private readonly hands = new Set<string>();
   private readonly reported = new Set<string>();
   private filledAny = false;
+  /** Every field seen, in the order it first appeared, for `money-swarm learn`. */
+  private readonly seen = new Map<string, SeenField>();
 
   constructor(data: PackData) {
     this.entries = catalog(data);
+  }
+
+  observed(): SeenField[] {
+    return [...this.seen.values()];
   }
 
   /** One pass over every frame: fill what fits, outline what doesn't, never click. */
@@ -291,6 +299,7 @@ export class FormPilot {
       }
       for (const f of fields) {
         const key = `${frame.url().split("#")[0]}#${f.id}`;
+        if (!this.seen.has(key) && f.label) this.seen.set(key, { label: f.label, kind: f.kind, required: f.required });
         const loc = frame.locator(`[data-ms-id="${f.id}"]`);
         const mine = this.written.get(key);
         if (mine !== undefined) {

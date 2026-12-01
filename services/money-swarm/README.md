@@ -76,6 +76,22 @@ money-swarm fill nosana-grants --cdp http://127.0.0.1:9222   # in your own Chrom
 - **On confirmation:** when the site shows its confirmation page, it saves a screenshot under `state/screens/`. With the ledger, it asks whether to record the program as submitted, which starts follow-ups. With `--pack`, it prints the `mark` command to run where Money Swarm lives.
 - Google Forms may ask you to sign in. The filler keeps its own Chrome profile in `state/browser-profile`, so you sign in once. Or use `--cdp` with your everyday Chrome, started with `--remote-debugging-port=9222`.
 
+### Learning a form's real questions
+
+The questions in `data/programs.json` start as a best guess. `learn` replaces them with the paragraph questions the real form asks, so each draft answer matches a form field one for one and the filler can place every answer:
+
+```sh
+money-swarm learn nosana-grants --scan   # read the form's first page headless: works on x3star1, no screen
+money-swarm learn nosana-grants          # after a fill: uses every page you went through
+```
+
+- **It shows you the old and new questions and asks before changing anything.** Add `--yes` to skip the question.
+- **It checks the edited registry before replacing the file**, and never leaves a half-written one.
+- **If the application hasn't gone out yet, the old draft is dropped** and the next run writes one for the real questions. If it has gone out, the record of what was sent stays.
+- **Every fill records the fields it sees** in `state/forms/<id>.json`. Sessions add to each other, so later pages fill in over time. When the form's questions differ from the draft's, the end of a fill tells you to run `learn`.
+- `--scan` sees only the first page: later pages of a multi-page form appear only after someone presses Next during a real fill. A form behind a sign-in has to be learned from a fill.
+- Then commit `data/programs.json`, so the server and your desktop agree.
+
 Known forms: Nosana's application is a Google Form (`forms.gle/1CzV4UdkiFov1Bhp8`), and Modal's is a Fillout form (`embed.fillout.com/t/tLiavzGVr3us`). Their questions in `data/programs.json` come from what each program's page says it asks. Correct them after your first look at the real form, and the next draft will answer those questions.
 
 ## Settings

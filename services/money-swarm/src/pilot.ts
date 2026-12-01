@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { FormPilot, type PackData, type ScanReport } from "./fill.ts";
+import { collectFieldsInPage, FormPilot, type FieldInfo, type PackData, type ScanReport, type SeenField } from "./fill.ts";
 
 export type FillOptions = {
   data: PackData;
@@ -18,7 +18,7 @@ export type FillOptions = {
   log: (line: string) => void;
 };
 
-export type FillResult = { confirmed: boolean; screenshot?: string; filled: number; reason: "confirmed" | "closed" | "timeout" | "interrupted" };
+export type FillResult = { confirmed: boolean; screenshot?: string; filled: number; reason: "confirmed" | "closed" | "timeout" | "interrupted"; observed: SeenField[] };
 
 export function describe(r: ScanReport): string[] {
   return [
@@ -69,14 +69,41 @@ export async function fillForm(o: FillOptions): Promise<FillResult> {
         mkdirSync(o.screensDir, { recursive: true });
         const screenshot = join(o.screensDir, `${new Date().toISOString().replace(/[:.]/g, "-")}-${o.data.programId}-confirmation.png`);
         await page.screenshot({ path: screenshot, fullPage: true });
-        return { confirmed: true, screenshot, filled, reason: "confirmed" };
+        return { confirmed: true, screenshot, filled, reason: "confirmed", observed: pilot.observed() };
       }
       await page.waitForTimeout(o.pollMs ?? 1500).catch(() => (stop ??= "closed"));
     }
-    return { confirmed: false, filled, reason: stop };
+    return { confirmed: false, filled, reason: stop, observed: pilot.observed() };
   } finally {
     process.off("SIGINT", onSigint);
     if (browser) await browser.close().catch(() => {}); // detaches; your Chrome keeps running
     else await context.close().catch(() => {});
+  }
+}
+
+/**
+ * Reads the fields on a form's first page without a screen and without typing anything. Later
+ * pages of a multi-page form only show up during a real `fill`, which records them as you go.
+ */
+export async function readForm(url: string, browserPath?: string, waitMs = 15_000): Promise<SeenField[]> {
+  const { chromium } = await import("playwright-core");
+  const browser = await chromium.launch({ headless: true, ...(browserPath ? { executablePath: browserPath } : { channel: "chrome" }) });
+  try {
+    const page = await browser.newPage();
+    await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60_000 });
+    const deadline = Date.now() + waitMs;
+    let fields: FieldInfo[] = [];
+    // Form builders render after load: wait until fields appear and stop changing.
+    let lastCount = -1;
+    while (Date.now() < deadline) {
+      fields = [];
+      for (const frame of page.frames()) fields.push(...(await frame.evaluate(collectFieldsInPage).catch(() => [] as FieldInfo[])));
+      if (fields.length && fields.length === lastCount) break;
+      lastCount = fields.length;
+      await page.waitForTimeout(750);
+    }
+    return fields.filter((f) => f.label).map((f) => ({ label: f.label, kind: f.kind, required: f.required }));
+  } finally {
+    await browser.close();
   }
 }
