@@ -52,6 +52,32 @@ money-swarm candidates                     # programs found by search, to add to
 
 (`money-swarm` is `node --experimental-strip-types --no-warnings src/cli.ts`.)
 
+## The form-filler
+
+For form programs, `fill` opens the real application form in Chrome and types the pack in for you:
+
+```sh
+money-swarm fill nosana-grants                              # on the machine running the swarm (needs a display)
+money-swarm fill --pack 2026-12-01-nosana-grants.md          # on your desktop, with a copied pack file
+money-swarm fill nosana-grants --cdp http://127.0.0.1:9222   # in your own Chrome, with its sign-ins
+```
+
+- **It never clicks.** You press Next and Submit yourself. It fills each page as it appears, so multi-page Google Forms work.
+- **It only types text it is sure of.**
+  - Your name, email, website, project name, GitHub and X go in by pattern. A field asking for a handle gets `@x3starchain`, not the URL.
+  - An answer goes in only when the field's question shares at least two words, and half its words, with the pack's question. A long answer never goes into a box too short for it.
+- Choices, uploads, dates and questions it can't place are left for you:
+  - **green outline:** typed by the filler
+  - **amber outline:** required and still yours
+  - **grey outline:** optional and yours
+
+  The terminal lists the same things.
+- **It never overwrites you.** If you change a field it typed, it leaves that field alone. It never fills a field that already has a value.
+- **On confirmation:** when the site shows its confirmation page, it saves a screenshot under `state/screens/`. With the ledger, it asks whether to record the program as submitted, which starts follow-ups. With `--pack`, it prints the `mark` command to run where Money Swarm lives.
+- Google Forms may ask you to sign in. The filler keeps its own Chrome profile in `state/browser-profile`, so you sign in once. Or use `--cdp` with your everyday Chrome, started with `--remote-debugging-port=9222`.
+
+Known forms: Nosana's application is a Google Form (`forms.gle/1CzV4UdkiFov1Bhp8`), and Modal's is a Fillout form (`embed.fillout.com/t/tLiavzGVr3us`). Their questions in `data/programs.json` come from what each program's page says it asks. Correct them after your first look at the real form, and the next draft will answer those questions.
+
 ## Settings
 
 | Variable | Default | Meaning |
@@ -70,6 +96,8 @@ money-swarm candidates                     # programs found by search, to add to
 | `WATCH_PAGES` | on | `0` skips the page-change check |
 | `BRAVE_API_KEY_FILE` | none | Search for new programs |
 | `NTFY_TOPIC`, `NTFY_URL`, `TELEGRAM_TOKEN_FILE`, `TELEGRAM_CHAT_ID` | none | Phone notices |
+| `BROWSER_PATH` | installed Chrome | Browser for `fill` |
+| `FILL_TIMEOUT_MINUTES` | 60 | How long `fill` waits for you to finish a form |
 | `FUNDING_SWARM_GATEWAY`, `FUNDING_SWARM_ADMIN_TOKEN_FILE` | none | Mirror into the gateway's `/admin/funding-swarm` ledger, which feeds `site/funding-swarm.html` |
 
 ## The registry
@@ -82,4 +110,4 @@ money-swarm candidates                     # programs found by search, to add to
 npm test && npm run typecheck
 ```
 
-The tests use a fake model, mailer, inbox and clock; nothing touches the network.
+The tests use a fake model, mailer, inbox and clock; nothing touches the network. The form-filler tests drive a real headless Chrome against two local fixture forms (Google Forms and Fillout layouts) and fail if no browser is found: set `BROWSER_PATH`, or run `npx -y playwright@1.65.1 install chromium`.

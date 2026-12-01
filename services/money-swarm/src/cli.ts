@@ -2,11 +2,14 @@
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, statSync, unlinkSync, writeSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createInterface } from "node:readline/promises";
+import { packDataFrom, parsePack, type PackData } from "./fill.ts";
 import { FundingLedger } from "./gateway.ts";
 import { application, loadLedger, record, saveLedger } from "./ledger.ts";
 import { ImapReplyChecker, NoReplyChecker, OutboxMailer, SmtpMailer } from "./mail.ts";
 import { notifierFrom } from "./notify.ts";
 import { eligible, loadFacts, loadPrograms } from "./registry.ts";
+import { fillForm } from "./pilot.ts";
 import { assertLiveReady, runCycle, type RunConfig } from "./run.ts";
 import type { Stage } from "./types.ts";
 
@@ -147,11 +150,69 @@ export function statusLines(paths: Paths): string[] {
   return [`${programs.length} programs, ${pending} candidates to review, ledger ${paths.ledger}`, ...lines];
 }
 
+export function flag(args: string[], name: string): string | undefined {
+  const i = args.indexOf(name);
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  if (!v || v.startsWith("--")) throw new Error(`${name} needs a value`);
+  args.splice(i, 2);
+  return v;
+}
+
+/** Loads what to type: from the ledger on the machine running the swarm, or from a copied pack file. */
+export function fillData(args: string[], paths: Paths): { data: PackData; fromPack: boolean } {
+  const pack = flag(args, "--pack");
+  if (pack) return { data: parsePack(readFileSync(pack, "utf8")), fromPack: true };
+  const id = args[0];
+  if (!id) throw new Error("usage: fill <id> | fill --pack <file>");
+  const program = loadPrograms(paths.programs).find((p) => p.id === id);
+  if (!program) throw new Error(`no program ${id} in ${paths.programs}`);
+  const a = loadLedger(paths.ledger).applications[id];
+  if (!a?.draft) throw new Error(`no draft for ${id} yet; run first, or pass --pack`);
+  if (a.stage !== "pack-ready" && a.stage !== "drafted") throw new Error(`${id} is ${a.stage}, not waiting to be submitted`);
+  return { data: packDataFrom(program, loadFacts(paths.facts), a.draft), fromPack: false };
+}
+
+async function fill(args: string[], env: NodeJS.ProcessEnv, paths: Paths): Promise<number> {
+  const cdp = flag(args, "--cdp");
+  const url = flag(args, "--url");
+  const { data, fromPack } = fillData(args, paths);
+  const result = await fillForm({
+    data,
+    url: url ?? data.applyUrl,
+    cdp,
+    browserPath: env.BROWSER_PATH,
+    profileDir: join(paths.home, "browser-profile"),
+    screensDir: join(paths.home, "screens"),
+    timeoutMinutes: int(env, "FILL_TIMEOUT_MINUTES", 60, 1, 600),
+    log: (l) => console.log(l),
+  });
+  if (!result.confirmed) {
+    console.log(`Stopped (${result.reason}) after typing ${result.filled} fields. Nothing was recorded.`);
+    return result.reason === "timeout" ? 1 : 0;
+  }
+  console.log(`The site shows a confirmation. Screenshot: ${result.screenshot}`);
+  const command = `money-swarm mark ${data.programId} submitted "form-filler; screenshot ${result.screenshot}"`;
+  if (fromPack) {
+    console.log(`Record it where Money Swarm runs:\n  ${command}`);
+    return 0;
+  }
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  const answer = (await rl.question(`Record ${data.programId} as submitted, so follow-ups start? [Y/n] `)).trim().toLowerCase();
+  rl.close();
+  if (answer === "" || answer === "y" || answer === "yes") {
+    console.log(mark(paths, data.programId, "submitted", `submitted with the form-filler; screenshot ${result.screenshot}`, loadPrograms(paths.programs).map((p) => p.id)));
+  } else console.log(`Not recorded. Later: ${command}`);
+  return 0;
+}
+
 const HELP = `money-swarm: compute grant applications for X3 Chain
 
   run                      one cycle: watch pages, draft, submit or pack, check up
   status                   where every program stands
   show <id>                print the current draft for a program
+  fill <id> | --pack <file> [--cdp <url>] [--url <form>]
+                           open the form in Chrome and type the application in; you click Next and Submit
   mark <id> <stage> [note] record what happened outside: submitted, replied, closed, skipped, found
   candidates               new programs found by search, for adding to programs.json
   check                    validate the registry, fact sheet and settings, and say what live mode still needs
@@ -190,6 +251,8 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv): Promise<numb
       console.log(mark(paths, id, stage, note.join(" "), loadPrograms(paths.programs).map((p) => p.id)));
       return 0;
     }
+    case "fill":
+      return fill(rest, env, paths);
     case "candidates": {
       const c = loadLedger(paths.ledger).candidates;
       console.log(c.length ? c.map((x) => `${x.foundAt.slice(0, 10)}  ${x.title}\n            ${x.url}\n            ${x.snippet}`).join("\n") : "no candidates yet (set BRAVE_API_KEY_FILE to search)");

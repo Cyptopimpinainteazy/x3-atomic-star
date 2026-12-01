@@ -22,5 +22,13 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: Find or install a browser for the form-filler tests
+        run: |
+          b="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
+          if [ -z "$b" ]; then
+            npx -y playwright@1.65.1 install chromium
+            b="$(node -e "console.log(require('playwright-core').chromium.executablePath())")"
+          fi
+          echo "BROWSER_PATH=$b" >> "$GITHUB_ENV"
       - run: npm run typecheck
       - run: npm test

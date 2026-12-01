@@ -208,14 +208,13 @@
   "blocker": "Expect to publish a demo or write-up saying it runs on Modal.",
   "source": "https://modal.com/builders",
   "verifiedOn": "2026-11-29",
-  "applyUrl": "https://modal.com/builders",
+  "applyUrl": "https://embed.fillout.com/t/tLiavzGVr3us",
   "channel": "form",
   "questions": [
    "What are you building?",
-   "What will you use the compute for, and how much do you need?",
-   "What stage is the project at today?",
-   "Why this program?",
-   "How will you share the work that runs on Modal?"
+   "What will run on Modal: inference, training, Sandboxes or batch jobs?",
+   "How much compute do you need?",
+   "When do you expect to have something to show?"
   ]
  },
  {
@@ -330,14 +329,13 @@
   "blocker": "Work has to run on Nosana's network.",
   "source": "https://nosana.com/grants",
   "verifiedOn": "2026-11-29",
-  "applyUrl": "https://grants.nosana.com",
+  "applyUrl": "https://forms.gle/1CzV4UdkiFov1Bhp8",
   "channel": "form",
   "questions": [
-   "What are you building?",
-   "What will you use the compute for, and how much do you need?",
-   "What stage is the project at today?",
-   "Why this program?",
-   "Which workloads will run on Nosana's GPU network, and what are the milestones?"
+   "What are you building? Give a project overview.",
+   "What is your roadmap?",
+   "Tell us about your team.",
+   "How do you plan to use Nosana compute?"
   ]
  },
  {
