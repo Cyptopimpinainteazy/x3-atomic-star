@@ -14,7 +14,7 @@ repository = "https://github.com/Cyptopimpinainteazy/x3-chain"
 # 0.26.0-alpha.1, which carried GHSA-3v94-mw7p-v465
 # (O(n^2) name compression CPU exhaustion, fixed in 0.26.1); the older beta.1 pin this
 # replaced had a rand 0.10 API break, which 0.26.3 does not.
-hickory-proto = "=0.26.3"
+hickory-proto = "=0.26.4"
 
 # Async runtime
 tokio = { version = "1.0", features = ["full"] }
