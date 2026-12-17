@@ -1,0 +1,34 @@
+name: money-swarm
+
+on:
+  pull_request:
+    paths: ["services/money-swarm/**", ".github/workflows/money-swarm.yml"]
+  push:
+    branches: [main]
+    paths: ["services/money-swarm/**", ".github/workflows/money-swarm.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: [self-hosted, Linux, X64, x3]
+    defaults:
+      run:
+        working-directory: services/money-swarm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Find or install a browser for the form-filler tests
+        run: |
+          b="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
+          if [ -z "$b" ]; then
+            npx -y playwright@1.65.1 install chromium
+            b="$(node -e "console.log(require('playwright-core').chromium.executablePath())")"
+          fi
+          echo "BROWSER_PATH=$b" >> "$GITHUB_ENV"
+      - run: npm run typecheck
+      - run: npm test

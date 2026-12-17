@@ -1,0 +1,19 @@
+[Unit]
+Description=Money Swarm: one cycle of compute grant applications for X3 Chain
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=lojak
+WorkingDirectory=/opt/x3-atomic-star/services/money-swarm
+EnvironmentFile=/etc/money-swarm/env
+Environment=MONEY_SWARM_HOME=/var/lib/money-swarm
+ExecStart=/usr/bin/node --experimental-strip-types --no-warnings src/cli.ts run
+TimeoutStartSec=45min
+StateDirectory=money-swarm
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/lib/money-swarm
